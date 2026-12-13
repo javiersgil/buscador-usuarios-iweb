@@ -1,35 +1,57 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { useState } from "react";
+import Header from "./config/Header.jsx";
+import Resultados from "./config/Resultados.jsx";
+import Formulario from "./Formulario.jsx";
+import { mock1 } from "./constants/users.js";
+import CONFIG from "./config/config";
+import "./App.css";
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [query, setQuery] = useState("");
+  const [resultado, setResultado] = useState(null);
+  const [error, setError] = useState(null);
+
+  const callServer = async (param) => {
+    console.log("CLICK!");
+    if (CONFIG.use_server) {
+      try {
+        let queryparams;
+        if (param === "all") {
+          queryparams = "?limit=" + CONFIG.num_items;
+        } else {
+          queryparams = "/search?q=" + query;
+        }
+        const response = await fetch(`${CONFIG.server_url}${queryparams}`);
+        const data = await response.json();
+        console.log(data);
+        setResultado(data.users);
+        setError(null);
+      } catch (err) {
+        console.log(err);
+        setError({ description: err.message });
+      }
+    } else {
+      setResultado(mock1.users);
+      setError(null);
+    }
+  };
 
   return (
-    <>
-      <div>
-        <a href="https://vitejs.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <div id="main">
+      <Header />
+      <h2 id="buscador">Buscador de usuarios</h2>
+      <Formulario
+        contenido={query}
+        setContenido={setQuery}
+        callServer={callServer}
+      />
+      <button id="botonall" onClick={() => callServer("all")}>
+        Buscar Todos
+      </button>
+      {error && <h1>Ha habido un error: {error.description}</h1>}
+      {resultado && <Resultados resultado={resultado} />}
+    </div>
+  );
 }
 
-export default App
+export default App;
